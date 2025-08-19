@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+/* App-level defaults */
+:root {
+  color-scheme: light dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  /* Tailwind v4 supports @apply in CSS files processed by the plugin */
+  @apply bg-gray-50 text-gray-800 antialiased;
+}
