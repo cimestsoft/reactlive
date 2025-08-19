@@ -531,7 +531,6 @@ export default function App() {
           <h2 className="text-sm font-semibold text-gray-900">컴포넌트 구조</h2>
           <div className="mt-4 grid grid-cols-1 gap-3">
             <div className="flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2">
-              <span className="text-sm text-gray-600">상태</span>
               <span className="text-sm text-gray-800">
                 {lastAt ? `업데이트: ${timeAgo}` : "대기 중…"}
               </span>
