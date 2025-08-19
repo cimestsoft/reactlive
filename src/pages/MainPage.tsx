@@ -1,0 +1,29 @@
+import { Link } from "react-router-dom";
+import { lessons } from "../lessons";
+
+export default function MainPage() {
+  return (
+    <div>
+      <h2 className="text-2xl font-bold tracking-tight text-gray-900">
+        React Hooks 배우기
+      </h2>
+      <p className="mt-2 text-gray-600">
+        다양한 React Hook의 사용법을 인터랙티브한 예제와 함께 배워보세요.
+      </p>
+      <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {lessons.map((lesson) => (
+          <Link
+            key={lesson.id}
+            to={`/learn/${lesson.id}`}
+            className="block p-6 bg-white rounded-lg border border-gray-200 shadow-md hover:bg-gray-100"
+          >
+            <h3 className="text-xl font-semibold text-gray-900">
+              {lesson.title}
+            </h3>
+            <p className="mt-2 text-gray-600">{lesson.description}</p>
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
