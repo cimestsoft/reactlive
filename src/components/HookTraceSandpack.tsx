@@ -400,6 +400,30 @@ export default function HookTraceSandpack({
     return result;
   }
 
+  // 값들을 사람이 읽기 좋은 형태로 렌더링하는 헬퍼
+  function formatDisplayValue(value: unknown) {
+    if (typeof value === "string") {
+      return <span>"{value}"</span>;
+    }
+    if (value === null || value === undefined) {
+      return <span className="italic">{String(value)}</span>;
+    }
+    if (typeof value === "object") {
+      let json = "";
+      try {
+        json = JSON.stringify(value, null, 2);
+      } catch {
+        return <span>[unserializable]</span>;
+      }
+      return (
+        <pre className="text-[10px] leading-snug whitespace-pre-wrap break-words bg-white/60 border border-indigo-200 rounded p-1 mt-1">
+          {json}
+        </pre>
+      );
+    }
+    return <span>{String(value)}</span>;
+  }
+
   // Hook들을 트리 구조로 렌더링하는 함수
   function renderHooks(hooks: HookInfo[]) {
     return (
@@ -415,16 +439,14 @@ export default function HookTraceSandpack({
                 {hook.children && hook.children.length > 0 && (
                   <div className="ml-4 border-l-2 border-purple-100 pl-2">
                     {hook.children.map((childHook, childIndex) => (
-                      <span
+                      <div
                         key={`${hook.name}-${childIndex}`}
-                        className="rounded bg-indigo-50 text-indigo-700 text-xs px-2 py-0.5 inline-block mb-1"
+                        className="rounded bg-indigo-50 text-indigo-700 text-xs px-2 py-1 mb-1"
                         title={`from ${hook.name}`}
                       >
-                        {childHook.name}:{" "}
-                        {typeof childHook.value === "string"
-                          ? `"${childHook.value}"`
-                          : JSON.stringify(childHook.value)}
-                      </span>
+                        <span className="font-medium">{childHook.name}:</span>{" "}
+                        {formatDisplayValue(childHook.value)}
+                      </div>
                     ))}
                   </div>
                 )}
@@ -433,16 +455,14 @@ export default function HookTraceSandpack({
           } else {
             // 일반 state/reducer hook
             return (
-              <span
+              <div
                 key={hook.name}
-                className="rounded bg-indigo-50 text-indigo-700 text-xs px-2 py-0.5"
+                className="rounded bg-indigo-50 text-indigo-700 text-xs px-2 py-1"
                 title="from App"
               >
-                {hook.name}:{" "}
-                {typeof hook.value === "string"
-                  ? `"${hook.value}"`
-                  : JSON.stringify(hook.value)}
-              </span>
+                <span className="font-medium">{hook.name}:</span>{" "}
+                {formatDisplayValue(hook.value)}
+              </div>
             );
           }
         })}
