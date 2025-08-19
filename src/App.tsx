@@ -1,12 +1,6 @@
-import HookTraceSandpack, {
-  type TreeNode,
-} from "./components/HookTraceSandpack";
+import HookTraceSandpack from "./components/HookTraceSandpack";
 
 export default function DevtoolsHookDemo() {
-  const handleTreeUpdate = (tree: TreeNode[], componentId?: string) => {
-    console.log(`Hook tree updated in ${componentId}:`, tree);
-  };
-
   return (
     <div className="min-h-screen bg-gradient-to-b from-white to-gray-100">
       <header className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-6">
@@ -28,10 +22,10 @@ export default function DevtoolsHookDemo() {
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 space-y-8">
         <section>
-          <HookTraceSandpack id="first" onTreeUpdate={handleTreeUpdate} />
-        </section>
-        <section>
-          <HookTraceSandpack id="second" onTreeUpdate={handleTreeUpdate} />
+          <h2 className="text-xl font-semibold text-gray-900 mb-4">
+            단순한 카운터 예제
+          </h2>
+          <HookTraceSandpack />
         </section>
       </main>
     </div>

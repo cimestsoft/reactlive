@@ -486,30 +486,15 @@ export default function HookTraceSandpack({
     () => ({
       "/App.tsx": `import { useState } from "react";
 
-const useMyHook = () => {
-  const [a, setA] = useState('abc');
-  const [b, setB] = useState(10);
-}
-
-const useMyHook2 = () => {
-  const [x, setX] = useState('abc');
-  const [y, setY] = useState(10);
-}
-
-export default function ABCD() {
-  useMyHook();
+export default function App() {
   const [count, setCount] = useState(0);
-  const myState = useState('');
   
   return (
-    <div style={{ fontFamily: "sans-serif", lineHeight: 1.6 }}>
-      <h2>Counter (useState)</h2>
-      <div>
-        <button onClick={() => setCount((c) => c - 1)}>-</button>
-        <span style={{ margin: "0 1em" }}>{count}</span>
-        <button onClick={() => setCount((c) => c + 1)}>+</button>
-        <button onClick={() => setCount(0)} style={{ marginLeft: "1em" }}>Reset</button>
-      </div>
+    <div style={{ fontFamily: "sans-serif", lineHeight: 1.6, padding: "20px" }}>
+      <button onClick={() => setCount((c) => c - 1)}>-</button>
+      <span style={{ margin: "0 1em", fontSize: "20px" }}>{count}</span>
+      <button onClick={() => setCount((c) => c + 1)}>+</button>
+      <button onClick={() => setCount(0)} style={{ marginLeft: "1em" }}>Reset</button>
     </div>
   );
 }
