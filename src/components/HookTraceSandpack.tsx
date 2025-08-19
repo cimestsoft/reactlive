@@ -246,9 +246,10 @@ function makeBridgeDataUrl(
 
 export type HookInfo = {
   name: string;
-  kind: "state" | "reducer";
+  kind: "state" | "reducer" | "custom-hook";
   value: unknown;
   hookName?: string; // 커스텀 훅 이름
+  children?: HookInfo[]; // 커스텀 훅의 경우 하위 hook들
 };
 export type TreeNode = {
   id: string;
@@ -356,6 +357,99 @@ export default function HookTraceSandpack({
     return () => clearInterval(intervalId);
   }, [lastAt]);
 
+  // flat한 런타임 hook 데이터를 파싱된 트리 구조에 맞게 변환
+  function transformHooksToTree(
+    flatHooks: HookInfo[],
+    stateVars: StateVariable[]
+  ): HookInfo[] {
+    const result: HookInfo[] = [];
+    let hookIndex = 0;
+
+    for (const stateVar of stateVars) {
+      if (stateVar.kind === "custom-hook" && stateVar.children) {
+        // 커스텀 훅의 경우 children 개수만큼 flat hooks에서 가져와서 트리 구조로 변환
+        const childHooks: HookInfo[] = [];
+        for (let i = 0; i < stateVar.children.length; i++) {
+          if (hookIndex < flatHooks.length) {
+            childHooks.push({
+              ...flatHooks[hookIndex],
+              name: stateVar.children[i].name, // 파싱된 이름 사용
+            });
+            hookIndex++;
+          }
+        }
+
+        result.push({
+          name: stateVar.name,
+          kind: "custom-hook",
+          value: null,
+          children: childHooks,
+        });
+      } else {
+        // 일반 hook의 경우 그대로 추가
+        if (hookIndex < flatHooks.length) {
+          result.push({
+            ...flatHooks[hookIndex],
+            name: stateVar.name, // 파싱된 이름 사용
+          });
+          hookIndex++;
+        }
+      }
+    }
+
+    return result;
+  }
+
+  // Hook들을 트리 구조로 렌더링하는 함수
+  function renderHooks(hooks: HookInfo[]) {
+    return (
+      <div className="flex flex-wrap gap-1">
+        {hooks.map((hook) => {
+          if (hook.kind === "custom-hook") {
+            // 커스텀 훅의 경우 접을 수 있는 트리 형태로 렌더링
+            return (
+              <div key={hook.name} className="flex flex-col gap-1 w-full">
+                <div className="rounded bg-purple-50 text-purple-700 text-xs px-2 py-1 font-medium border border-purple-200">
+                  📦 {hook.name}
+                </div>
+                {hook.children && hook.children.length > 0 && (
+                  <div className="ml-4 border-l-2 border-purple-100 pl-2">
+                    {hook.children.map((childHook, childIndex) => (
+                      <span
+                        key={`${hook.name}-${childIndex}`}
+                        className="rounded bg-indigo-50 text-indigo-700 text-xs px-2 py-0.5 inline-block mb-1"
+                        title={`from ${hook.name}`}
+                      >
+                        {childHook.name}:{" "}
+                        {typeof childHook.value === "string"
+                          ? `"${childHook.value}"`
+                          : JSON.stringify(childHook.value)}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          } else {
+            // 일반 state/reducer hook
+            return (
+              <span
+                key={hook.name}
+                className="rounded bg-indigo-50 text-indigo-700 text-xs px-2 py-0.5"
+                title="from App"
+              >
+                {hook.name}:{" "}
+                {typeof hook.value === "string"
+                  ? `"${hook.value}"`
+                  : JSON.stringify(hook.value)}
+              </span>
+            );
+          }
+        })}
+      </div>
+    );
+  }
+
   function renderTree(nodes: TreeNode[], depth = 0) {
     if (!nodes || !nodes.length) return null;
     return (
@@ -371,30 +465,8 @@ export default function HookTraceSandpack({
                   {n.name}
                 </span>
                 {n.hooks && n.hooks.length > 0 && (
-                  <div className="flex flex-wrap gap-1">
-                    {n.hooks.map((h: HookInfo, index: number) => {
-                      // 런타임 hook을 파싱된 변수와 매칭
-                      const stateVar = stateVariables[index];
-                      const displayName = stateVar ? stateVar.name : h.name;
-                      const displayHookName = stateVar?.hookName;
-
-                      return (
-                        <span
-                          key={h.name}
-                          className="rounded bg-indigo-50 text-indigo-700 text-xs px-2 py-0.5"
-                          title={
-                            displayHookName
-                              ? `from ${displayHookName}`
-                              : "from App"
-                          }
-                        >
-                          {displayName}:{" "}
-                          {typeof h.value === "string"
-                            ? h.value
-                            : JSON.stringify(h.value)}
-                        </span>
-                      );
-                    })}
+                  <div className="flex flex-col gap-1">
+                    {renderHooks(transformHooksToTree(n.hooks, stateVariables))}
                   </div>
                 )}
               </div>
@@ -419,7 +491,12 @@ const useMyHook = () => {
   const [b, setB] = useState(10);
 }
 
-export default function App() {
+const useMyHook2 = () => {
+  const [x, setX] = useState('abc');
+  const [y, setY] = useState(10);
+}
+
+export default function ABCD() {
   useMyHook();
   const [count, setCount] = useState(0);
   const myState = useState('');
@@ -446,7 +523,7 @@ export default function App() {
     <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
       <div className="lg:col-span-1">
         <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-          <h2 className="text-sm font-semibold text-gray-900">컴포넌트 트리</h2>
+          <h2 className="text-sm font-semibold text-gray-900">컴포넌트 구조</h2>
           <div className="mt-4 grid grid-cols-1 gap-3">
             <div className="flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2">
               <span className="text-sm text-gray-600">상태</span>
@@ -455,41 +532,9 @@ export default function App() {
               </span>
             </div>
 
-            {/* 파싱된 상태 변수들 표시 */}
-            <div className="rounded-lg bg-blue-50 px-3 py-2">
-              <h3 className="text-xs font-medium text-blue-900 mb-2">
-                코드에서 발견된 State 변수들
-              </h3>
-              <div className="space-y-1">
-                {stateVariables.length > 0 ? (
-                  stateVariables.map((variable, index) => (
-                    <div
-                      key={index}
-                      className="flex items-center justify-between text-xs"
-                    >
-                      <span
-                        className={`rounded px-2 py-1 ${
-                          variable.kind === "state"
-                            ? "bg-green-100 text-green-800"
-                            : "bg-purple-100 text-purple-800"
-                        }`}
-                      >
-                        {variable.name}
-                      </span>
-                      <span className="text-blue-600">
-                        {variable.hookName ? `${variable.hookName}` : "App"}
-                      </span>
-                    </div>
-                  ))
-                ) : (
-                  <span className="text-xs text-blue-600">분석 중...</span>
-                )}
-              </div>
-            </div>
-
             <div className="rounded-lg bg-gray-50 px-3 py-2">
               <h3 className="text-xs font-medium text-gray-900 mb-2">
-                런타임 Hook 정보
+                실시간 Hook 정보
               </h3>
               <div className="max-h-72 overflow-auto pr-2">
                 {renderTree(tree)}
