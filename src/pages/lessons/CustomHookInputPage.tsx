@@ -35,7 +35,7 @@ export default function CustomHookInputPage() {
   return (
     <div>
       <Link
-        to="/"
+        to="/learn"
         className="text-indigo-600 hover:underline mb-4 inline-block"
       >
         &larr; 모든 강의 보기
