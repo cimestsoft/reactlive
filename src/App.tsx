@@ -1,10 +1,8 @@
 import { Routes, Route, Link, useLocation } from "react-router-dom";
 import { Code } from "lucide-react";
 import MainPage from "./pages/MainPage";
-import LearnPage from "./pages/LearnPage";
 import PlaygroundPage from "./pages/PlaygroundPage";
-import UseStateCounterPage from "./pages/lessons/UseStateCounterPage";
-import CustomHookInputPage from "./pages/lessons/CustomHookInputPage";
+import LessonRoutes from "./routes/LessonRoutes";
 
 export default function ReactLearningApp() {
   const location = useLocation();
@@ -51,26 +49,10 @@ export default function ReactLearningApp() {
         <Routes>
           <Route path="/" element={<MainPage />} />
           <Route
-            path="/learn"
+            path="/learn/*"
             element={
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-                <LearnPage />
-              </div>
-            }
-          />
-          <Route
-            path="/learn/usestate-counter"
-            element={
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-                <UseStateCounterPage />
-              </div>
-            }
-          />
-          <Route
-            path="/learn/custom-hook-input"
-            element={
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-                <CustomHookInputPage />
+                <LessonRoutes />
               </div>
             }
           />
