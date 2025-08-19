@@ -1,11 +1,23 @@
 import { useEffect, useMemo, useState, useRef } from "react";
-import { Sandpack } from "@codesandbox/sandpack-react";
+import {
+  SandpackProvider,
+  SandpackLayout,
+  SandpackCodeEditor,
+  SandpackPreview,
+  useSandpack,
+} from "@codesandbox/sandpack-react";
+import { extractStateVariables, type StateVariable } from "../utils/codeParser";
 
 // ---- React DevTools Hook bridge that is injected via externalResources ----
-function makeBridgeDataUrl(componentId: string) {
+function makeBridgeDataUrl(
+  componentId: string,
+  stateVariables: StateVariable[] = []
+) {
+  const stateVariablesJson = JSON.stringify(stateVariables);
   const bridge = `
 (function () {
   const componentId = '${componentId}';
+  const stateVariables = ${stateVariablesJson};
   
   // 컴포넌트별 bridge 설치 상태 체크
   if (window.__BRIDGE_INSTALLED_COMPONENTS__ && window.__BRIDGE_INSTALLED_COMPONENTS__[componentId]) {
@@ -88,9 +100,15 @@ function makeBridgeDataUrl(componentId: string) {
     return null;
   }
 
-  function readStateAndReducerHooks(memoizedStateHead) {
+  function readStateAndReducerHooks(memoizedStateHead, componentName) {
     const hooks = [];
     const list = readHooksLinkedList(memoizedStateHead);
+    
+    // 전역 hook 카운터 (모든 컴포넌트의 hook을 순서대로 카운트)
+    if (!window.__GLOBAL_HOOK_COUNTER__) {
+      window.__GLOBAL_HOOK_COUNTER__ = 0;
+    }
+    
     for (let i = 0; i < list.length; i++) {
       const hookNode = list[i];
       if (!hookNode) continue;
@@ -99,11 +117,19 @@ function makeBridgeDataUrl(componentId: string) {
       const memo = hookNode.memoizedState;
       const isReducer = memo && typeof memo === 'object' && memo !== null && 'baseState' in memo;
       const value = isReducer ? memo.baseState : memo;
+      
+      // 전역 순서를 사용해서 변수 이름 매칭
+      const stateVar = stateVariables[window.__GLOBAL_HOOK_COUNTER__];
+      const hookName = stateVar ? stateVar.name : 'hook' + (window.__GLOBAL_HOOK_COUNTER__ + 1);
+      
       hooks.push({
-        name: 'hook' + (hooks.length + 1),
+        name: hookName,
         kind: isReducer ? 'reducer' : 'state',
         value: toDisplayableValue(value),
+        hookName: stateVar?.hookName,
       });
+      
+      window.__GLOBAL_HOOK_COUNTER__++;
     }
     return hooks;
   }
@@ -125,10 +151,11 @@ function makeBridgeDataUrl(componentId: string) {
       const type = fiber.type;
       const isFunc = isFunctionLikeComponentType(type);
       if (isFunc && !isKnownWrapperType(type)) {
-        const hooks = fiber.memoizedState ? readStateAndReducerHooks(fiber.memoizedState) : [];
+        const componentName = getTypeName(type) || 'App';
+        const hooks = fiber.memoizedState ? readStateAndReducerHooks(fiber.memoizedState, componentName) : [];
         const node = {
           id: Math.random().toString(36).slice(2),
-          name: getTypeName(type) || '(anonymous)',
+          name: componentName,
           hooks,
           children: [],
         };
@@ -157,6 +184,9 @@ function makeBridgeDataUrl(componentId: string) {
   function scanFiberRoot(rootFiber) {
     if (!rootFiber) return;
     try {
+      // 각 스캔 시작 시 hook 카운터 리셋
+      window.__GLOBAL_HOOK_COUNTER__ = 0;
+      
       const tree = buildComponentTree(rootFiber);
       const payload = { type: 'COMPONENT_TREE_STATE', tree, componentId: '${componentId}' };
       // Deduplicate sends if identical
@@ -218,6 +248,7 @@ export type HookInfo = {
   name: string;
   kind: "state" | "reducer";
   value: unknown;
+  hookName?: string; // 커스텀 훅 이름
 };
 export type TreeNode = {
   id: string;
@@ -232,6 +263,37 @@ interface HookTraceSandpackProps {
   onTreeUpdate?: (tree: TreeNode[], componentId?: string) => void;
 }
 
+// Sandpack 내부에서 코드를 분석하는 컴포넌트
+function CodeAnalyzer({
+  onStateVariablesUpdate,
+}: {
+  onStateVariablesUpdate: (variables: StateVariable[]) => void;
+}) {
+  const { sandpack } = useSandpack();
+  const { files } = sandpack;
+
+  useEffect(() => {
+    // 모든 파일을 분석해서 state 변수들을 추출
+    const allStateVariables: StateVariable[] = [];
+
+    Object.entries(files).forEach(([filePath, file]) => {
+      if (
+        filePath.endsWith(".js") ||
+        filePath.endsWith(".jsx") ||
+        filePath.endsWith(".ts") ||
+        filePath.endsWith(".tsx")
+      ) {
+        const variables = extractStateVariables(file.code);
+        allStateVariables.push(...variables);
+      }
+    });
+
+    onStateVariablesUpdate(allStateVariables);
+  }, [files, onStateVariablesUpdate]);
+
+  return null; // UI를 렌더링하지 않음
+}
+
 export default function HookTraceSandpack({
   id,
   initialFiles,
@@ -240,6 +302,7 @@ export default function HookTraceSandpack({
   const [tree, setTree] = useState<TreeNode[]>([]);
   const [lastAt, setLastAt] = useState<Date | null>(null);
   const [timeAgo, setTimeAgo] = useState("");
+  const [stateVariables, setStateVariables] = useState<StateVariable[]>([]);
 
   // 고유한 컴포넌트 ID 생성
   const componentId = useRef(
@@ -247,8 +310,8 @@ export default function HookTraceSandpack({
   ).current;
 
   const bridgeUrl = useMemo(
-    () => makeBridgeDataUrl(componentId),
-    [componentId]
+    () => makeBridgeDataUrl(componentId, stateVariables),
+    [componentId, stateVariables]
   );
 
   useEffect(() => {
@@ -309,17 +372,29 @@ export default function HookTraceSandpack({
                 </span>
                 {n.hooks && n.hooks.length > 0 && (
                   <div className="flex flex-wrap gap-1">
-                    {n.hooks.map((h: HookInfo) => (
-                      <span
-                        key={h.name}
-                        className="rounded bg-indigo-50 text-indigo-700 text-xs px-2 py-0.5"
-                      >
-                        {h.name}:{" "}
-                        {typeof h.value === "string"
-                          ? h.value
-                          : JSON.stringify(h.value)}
-                      </span>
-                    ))}
+                    {n.hooks.map((h: HookInfo, index: number) => {
+                      // 런타임 hook을 파싱된 변수와 매칭
+                      const stateVar = stateVariables[index];
+                      const displayName = stateVar ? stateVar.name : h.name;
+                      const displayHookName = stateVar?.hookName;
+
+                      return (
+                        <span
+                          key={h.name}
+                          className="rounded bg-indigo-50 text-indigo-700 text-xs px-2 py-0.5"
+                          title={
+                            displayHookName
+                              ? `from ${displayHookName}`
+                              : "from App"
+                          }
+                        >
+                          {displayName}:{" "}
+                          {typeof h.value === "string"
+                            ? h.value
+                            : JSON.stringify(h.value)}
+                        </span>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -339,8 +414,16 @@ export default function HookTraceSandpack({
     () => ({
       "/App.tsx": `import { useState } from "react";
 
+const useMyHook = () => {
+  const [a, setA] = useState('abc');
+  const [b, setB] = useState(10);
+}
+
 export default function App() {
+  useMyHook();
   const [count, setCount] = useState(0);
+  const myState = useState('');
+  
   return (
     <div style={{ fontFamily: "sans-serif", lineHeight: 1.6 }}>
       <h2>Counter (useState)</h2>
@@ -371,7 +454,43 @@ export default function App() {
                 {lastAt ? `업데이트: ${timeAgo}` : "대기 중…"}
               </span>
             </div>
+
+            {/* 파싱된 상태 변수들 표시 */}
+            <div className="rounded-lg bg-blue-50 px-3 py-2">
+              <h3 className="text-xs font-medium text-blue-900 mb-2">
+                코드에서 발견된 State 변수들
+              </h3>
+              <div className="space-y-1">
+                {stateVariables.length > 0 ? (
+                  stateVariables.map((variable, index) => (
+                    <div
+                      key={index}
+                      className="flex items-center justify-between text-xs"
+                    >
+                      <span
+                        className={`rounded px-2 py-1 ${
+                          variable.kind === "state"
+                            ? "bg-green-100 text-green-800"
+                            : "bg-purple-100 text-purple-800"
+                        }`}
+                      >
+                        {variable.name}
+                      </span>
+                      <span className="text-blue-600">
+                        {variable.hookName ? `${variable.hookName}` : "App"}
+                      </span>
+                    </div>
+                  ))
+                ) : (
+                  <span className="text-xs text-blue-600">분석 중...</span>
+                )}
+              </div>
+            </div>
+
             <div className="rounded-lg bg-gray-50 px-3 py-2">
+              <h3 className="text-xs font-medium text-gray-900 mb-2">
+                런타임 Hook 정보
+              </h3>
               <div className="max-h-72 overflow-auto pr-2">
                 {renderTree(tree)}
               </div>
@@ -382,7 +501,7 @@ export default function App() {
 
       <div className="lg:col-span-3">
         <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
-          <Sandpack
+          <SandpackProvider
             options={useMemo(
               () => ({
                 externalResources: [bridgeUrl],
@@ -392,7 +511,13 @@ export default function App() {
             )}
             template="react-ts"
             files={defaultFiles}
-          />
+          >
+            <CodeAnalyzer onStateVariablesUpdate={setStateVariables} />
+            <SandpackLayout>
+              <SandpackCodeEditor showTabs />
+              <SandpackPreview />
+            </SandpackLayout>
+          </SandpackProvider>
         </div>
       </div>
     </div>
