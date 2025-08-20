@@ -1,7 +1,12 @@
 import { Link, useLocation } from "react-router-dom";
 import { lessons } from "../lessons";
+import { CheckCircle } from "lucide-react";
 
-export default function LessonSidebar() {
+interface LessonSidebarProps {
+  completedSlugs: Set<string>;
+}
+
+export default function LessonSidebar({ completedSlugs }: LessonSidebarProps) {
   const location = useLocation();
 
   return (
@@ -36,11 +41,12 @@ export default function LessonSidebar() {
           <nav className="space-y-2">
             {lessons.map((lesson, index) => {
               const isActive = location.pathname === lesson.path;
+              const isCompleted = completedSlugs.has(lesson.id);
               return (
                 <Link
                   key={lesson.id}
                   to={lesson.path}
-                  className={`block px-3 py-3 rounded-lg transition-colors ${
+                  className={`block px-3 py-3 rounded-lg transition-colors relative ${
                     isActive
                       ? "bg-indigo-100 text-indigo-700 border-l-4 border-indigo-500"
                       : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"
@@ -56,7 +62,12 @@ export default function LessonSidebar() {
                     >
                       {index + 1}
                     </span>
-                    <div className="font-medium text-sm">{lesson.title}</div>
+                    <div className="font-medium text-sm flex-1">
+                      {lesson.title}
+                    </div>
+                    {isCompleted && (
+                      <CheckCircle className="w-4 h-4 text-green-500 ml-2 flex-shrink-0" />
+                    )}
                   </div>
                 </Link>
               );

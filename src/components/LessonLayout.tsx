@@ -9,14 +9,16 @@ interface LessonLayoutProps {
 }
 
 export default function LessonLayout({ children }: LessonLayoutProps) {
-  const { data: completedLessons, isLoading: isLoadingLessons } = useCompletedLessons();
-  const { mutate: toggleCompletion, isPending: isToggling } = useToggleLessonCompletion();
+  const { data: completedLessons, isLoading: isLoadingLessons } =
+    useCompletedLessons();
+  const { mutate: toggleCompletion, isPending: isToggling } =
+    useToggleLessonCompletion();
   const location = useLocation();
 
   const currentLessonId = location.pathname.split("/").pop() || "";
-  const currentLesson = lessons.find(l => l.id === currentLessonId);
+  const currentLesson = lessons.find((l) => l.id === currentLessonId);
 
-  const completedSlugs = new Set(completedLessons?.map(l => l.lesson_slug));
+  const completedSlugs = new Set(completedLessons?.map((l) => l.lesson_slug));
   const isCompleted = completedSlugs.has(currentLessonId);
 
   const handleToggleCompletion = () => {
@@ -39,15 +41,15 @@ export default function LessonLayout({ children }: LessonLayoutProps) {
                 disabled={isToggling || isLoadingLessons}
                 className={`w-full py-3 px-4 rounded-md font-semibold text-white transition-colors ${
                   isCompleted
-                    ? "bg-gray-400 hover:bg-gray-500"
+                    ? "bg-green-500 hover:bg-green-600"
                     : "bg-indigo-600 hover:bg-indigo-700"
                 } disabled:bg-gray-300`}
               >
-                {isToggling 
-                  ? "Updating..." 
-                  : isCompleted 
-                  ? "Mark as Incomplete" 
-                  : "Mark as Complete"}
+                {isToggling
+                  ? "처리 중..."
+                  : isCompleted
+                  ? "완료 표시 해제"
+                  : "완료"}
               </button>
             </div>
           )}
