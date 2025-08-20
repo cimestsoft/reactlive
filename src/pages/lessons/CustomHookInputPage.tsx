@@ -1,5 +1,5 @@
 import HookTraceSandpack from "../../components/HookTraceSandpack";
-import { Link } from "react-router-dom";
+import LessonLayout from "../../components/LessonLayout";
 
 const code = `import { useState } from "react";
 
@@ -33,13 +33,7 @@ export default function App() {
 
 export default function CustomHookInputPage() {
   return (
-    <div>
-      <Link
-        to="/learn"
-        className="text-indigo-600 hover:underline mb-4 inline-block"
-      >
-        &larr; 모든 강의 보기
-      </Link>
+    <LessonLayout>
       <h2 className="text-2xl font-bold tracking-tight text-gray-900">
         커스텀 Hook: 입력 필드 관리
       </h2>
@@ -51,6 +45,6 @@ export default function CustomHookInputPage() {
         id="custom-hook-input"
         initialFiles={{ "/App.tsx": code }}
       />
-    </div>
+    </LessonLayout>
   );
 }

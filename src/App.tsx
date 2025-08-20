@@ -48,14 +48,7 @@ export default function ReactLearningApp() {
       <main>
         <Routes>
           <Route path="/" element={<MainPage />} />
-          <Route
-            path="/learn/*"
-            element={
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-                <LessonRoutes />
-              </div>
-            }
-          />
+          <Route path="/learn/*" element={<LessonRoutes />} />
           <Route
             path="/playground"
             element={

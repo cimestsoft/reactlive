@@ -1,5 +1,5 @@
 import HookTraceSandpack from "../../components/HookTraceSandpack";
-import { Link } from "react-router-dom";
+import LessonLayout from "../../components/LessonLayout";
 
 const code = `import { useState } from "react";
 
@@ -56,14 +56,7 @@ export default function App() {
 
 export default function UseStateCounterPage() {
   return (
-    <div>
-      <Link
-        to="/learn"
-        className="text-indigo-600 hover:underline mb-4 inline-block"
-      >
-        &larr; 모든 강의 보기
-      </Link>
-
+    <LessonLayout>
       <h2 className="text-2xl font-bold tracking-tight text-gray-900">
         useState: 기본 개념 & 예제
       </h2>
@@ -151,6 +144,6 @@ export default function UseStateCounterPage() {
           />
         </div>
       </section>
-    </div>
+    </LessonLayout>
   );
 }
