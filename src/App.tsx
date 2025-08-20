@@ -5,13 +5,14 @@ import PlaygroundPage from "./pages/PlaygroundPage";
 import LessonRoutes from "./routes/LessonRoutes";
 import LoginPage from "./pages/LoginPage";
 import SignUpPage from "./pages/SignUpPage";
+import MyPage from "./pages/MyPage";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import { useAuth } from "./hooks/useAuth";
 import { supabase } from "./utils/supabaseClient";
 
 export default function ReactLearningApp() {
   const location = useLocation();
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -52,12 +53,20 @@ export default function ReactLearningApp() {
               Playground
             </Link>
             {user ? (
-              <button
-                onClick={handleLogout}
-                className="text-gray-600 hover:text-gray-900"
-              >
-                Logout
-              </button>
+              <div className="flex items-center gap-4">
+                <Link
+                  to="/mypage"
+                  className="text-gray-600 hover:text-gray-900 font-medium"
+                >
+                  {profile?.nickname || "사용자"}
+                </Link>
+                <button
+                  onClick={handleLogout}
+                  className="text-gray-600 hover:text-gray-900"
+                >
+                  Logout
+                </button>
+              </div>
             ) : (
               <Link to="/login" className="text-gray-600 hover:text-gray-900">
                 Login
@@ -74,6 +83,7 @@ export default function ReactLearningApp() {
           <Route path="/" element={<MainPage />} />
           <Route element={<ProtectedRoute />}>
             <Route path="/learn/*" element={<LessonRoutes />} />
+            <Route path="/mypage" element={<MyPage />} />
           </Route>
           <Route
             path="/playground"

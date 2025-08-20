@@ -5,6 +5,7 @@ import { supabase } from "../utils/supabaseClient";
 export default function SignUpPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [nickname, setNickname] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -15,16 +16,38 @@ export default function SignUpPage() {
     setError(null);
     setSuccess(false);
 
-    const { error } = await supabase.auth.signUp({
+    if (!nickname.trim()) {
+      setError("닉네임을 입력해주세요.");
+      setLoading(false);
+      return;
+    }
+
+    // 사용자 계정 생성
+    const { data, error: signUpError } = await supabase.auth.signUp({
       email,
       password,
     });
 
-    if (error) {
-      setError(error.message);
-    } else {
-      setSuccess(true);
+    if (signUpError) {
+      setError(signUpError.message);
+      setLoading(false);
+      return;
     }
+
+    // 사용자 계정이 생성되었으나 이메일 확인이 필요한 경우
+    if (data.user && !data.session) {
+      // 이메일 확인 대기 중이므로 profiles 테이블에 직접 삽입
+      // (트리거가 작동하지 않으므로)
+      const { error: profileError } = await supabase
+        .from("profiles")
+        .insert([{ id: data.user.id, nickname: nickname.trim() }]);
+
+      if (profileError) {
+        console.warn("프로필 생성 오류:", profileError.message);
+      }
+    }
+
+    setSuccess(true);
     setLoading(false);
   };
 
@@ -55,6 +78,19 @@ export default function SignUpPage() {
                   placeholder="이메일 주소"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                />
+              </div>
+              <div>
+                <input
+                  id="nickname"
+                  name="nickname"
+                  type="text"
+                  autoComplete="username"
+                  required
+                  className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
+                  placeholder="닉네임"
+                  value={nickname}
+                  onChange={(e) => setNickname(e.target.value)}
                 />
               </div>
               <div>
