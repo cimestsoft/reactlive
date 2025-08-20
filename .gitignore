@@ -24,3 +24,5 @@ dist-ssr
 *.sw?
 
 .playwright-mcp
+# Supabase environment variables
+.env

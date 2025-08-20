@@ -3,9 +3,19 @@ import { Code } from "lucide-react";
 import MainPage from "./pages/MainPage";
 import PlaygroundPage from "./pages/PlaygroundPage";
 import LessonRoutes from "./routes/LessonRoutes";
+import LoginPage from "./pages/LoginPage";
+import SignUpPage from "./pages/SignUpPage";
+import ProtectedRoute from "./routes/ProtectedRoute";
+import { useAuth } from "./hooks/useAuth";
+import { supabase } from "./utils/supabaseClient";
 
 export default function ReactLearningApp() {
   const location = useLocation();
+  const { user } = useAuth();
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+  };
 
   return (
     <div className="min-h-screen bg-white">
@@ -41,14 +51,30 @@ export default function ReactLearningApp() {
             >
               Playground
             </Link>
+            {user ? (
+              <button
+                onClick={handleLogout}
+                className="text-gray-600 hover:text-gray-900"
+              >
+                Logout
+              </button>
+            ) : (
+              <Link to="/login" className="text-gray-600 hover:text-gray-900">
+                Login
+              </Link>
+            )}
           </nav>
         </div>
       </header>
 
       <main>
         <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignUpPage />} />
           <Route path="/" element={<MainPage />} />
-          <Route path="/learn/*" element={<LessonRoutes />} />
+          <Route element={<ProtectedRoute />}>
+            <Route path="/learn/*" element={<LessonRoutes />} />
+          </Route>
           <Route
             path="/playground"
             element={
