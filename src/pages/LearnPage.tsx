@@ -4,9 +4,9 @@ import { useCompletedLessons } from "../api/lessons";
 import { CheckCircle } from "lucide-react";
 
 export default function LearnPage() {
-  const { data: completedLessons, isLoading } = useCompletedLessons();
+  const { data: completedLessons } = useCompletedLessons();
 
-  const completedSlugs = new Set(completedLessons?.map(l => l.lesson_slug));
+  const completedSlugs = new Set(completedLessons?.map((l) => l.lesson_slug));
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -33,7 +33,7 @@ export default function LearnPage() {
                 <CheckCircle className="w-6 h-6 text-green-500 absolute top-4 right-4" />
               )}
             </Link>
-          )
+          );
         })}
       </div>
     </div>
